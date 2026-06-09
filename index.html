@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Papelería "Don Pepe" | Tienda Online</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --ml-yellow: #fff159;
+            --ml-blue: #3483fa;
+            --bg-gray: #ebebeb;
+            --text-dark: #333;
+            --accent: #ff85a1;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-gray);
+            margin: 0;
+            color: var(--text-dark);
+        }
+
+        /* Header y Navegación */
+        header {
+            background-color: var(--ml-yellow);
+            padding: 10px 5%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Estructura del nuevo Logo integrado */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .logo-icon {
+            width: 45px;
+            height: 45px;
+            filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.15));
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1.1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-tagline {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        #cart-counter {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        nav {
+            background: #333;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 5px 0;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--ml-yellow);
+        }
+
+        /* Secciones */
+        .section {
+            display: none; /* Oculto por defecto */
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+
+        .active {
+            display: block; /* Solo se muestra la sección activa */
+        }
+
+        /* Portada / Inicio */
+        .hero {
+            background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            height: 430px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+        }
+
+        .hero h1 { font-size: 3rem; margin-bottom: 10px; }
+        
+        .hero-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-start {
+            background: var(--ml-blue);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        
+        .btn-start:hover { background: #256ece; }
+
+        /* Botones de Excel */
+        .excel-upload-label {
+            background: #666;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-block;
+        }
+
+        .excel-upload-label:hover { background: #555; }
+
+        .btn-view-excel {
+            background: #107c41;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 5px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-view-excel:hover { background: #0b592e; }
+
+        #excel-file { display: none; }
+
+        /* Grid de Productos y Carrito */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 150px; object-fit: contain; }
+        .price { font-size: 20px; font-weight: bold; color: #222; margin: 10px 0; }
+
+        .btn-add {
+            background-color: var(--ml-blue);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Carrito lateral */
+        .cart-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .total-box { font-size: 20px; font-weight: bold; margin-top: 15px; text-align: right; }
+        .btn-checkout {
+            width: 100%; background-color: #00a650; color: white; border: none;
+            padding: 15px; border-radius: 6px; margin-top: 15px; cursor: pointer; font-weight: bold;
+        }
+
+        /* Estilos para la Tabla de Excel Visor */
+        .excel-table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .excel-table th, .excel-table td {
+            border: 1px solid #ddd;
+            padding: 10px 12px;
+        }
+
+        .excel-table th {
+            background-color: #217346;
+            color: white;
+            font-weight: bold;
+        }
+
+        .excel-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* NUEVOS ESTILOS PARA LA SECCIÓN DE VIDEOS */
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .video-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%; /* Relación de aspecto 16:9 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 6px;
+            background: #000;
+        }
+
+        .video-wrapper iframe, .video-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .video-card h3 {
+            margin: 12px 0 6px 0;
+            font-size: 18px;
+        }
+
+        .video-card p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <a href="javascript:void(0)" onclick="showSection('inicio')" class="logo-container">
+            <svg class="logo-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="45" fill="#1e293b" />
+                <text x="22" y="65" font-family="'Arial Black', sans-serif" font-size="44" fill="#f59e0b" font-weight="900">D</text>
+                <text x="54" y="65" font-family="'Arial Black', sans-serif" font-size="44" fill="#ffffff" font-weight="900">P</text>
+                <path d="M 46 68 L 50 78 L 54 68 Z" fill="#f59e0b" />
+                <circle cx="50" cy="74" r="1.5" fill="#1e293b" />
+            </svg>
+            <div class="logo-text">
+                <span class="brand-title">Papelería Don Pepe</span>
+                <span class="brand-tagline">Calidad y Servicio</span>
+            </div>
+        </a>
+        <div id="cart-counter">🛒 Carrito: 0 items</div>
+    </div>
+</header>
+
+<nav>
+    <a href="javascript:void(0)" onclick="showSection('inicio')">Inicio</a>
+    <a href="javascript:void(0)" onclick="showSection('escritura')">Escritura</a>
+    <a href="javascript:void(0)" onclick="showSection('papeleria')">Papelería Variada</a>
+    <a href="javascript:void(0)" onclick="showSection('organizacion')">Organización</a>
+    <a href="javascript:void(0)" onclick="showSection('manualidades')">Manualidades</a>
+    <a href="javascript:void(0)" onclick="showSection('dibujo')">Dibujo y Pintura</a>
+    <a href="javascript:void(0)" onclick="showSection('videos')">Videos</a>
+    <a href="javascript:void(0)" id="nav-excel" onclick="showSection('visor-excel')">Ver Excel</a>
+</nav>
+
+<div id="inicio" class="section active">
+    <div class="hero">
+        <h1>Bienvenidos a Papelería Don Pepe</h1>
+        <p>Todo lo que necesitas para tu oficina, escuela o proyectos creativos.</p>
+        
+        <div class="hero-buttons">
+            <a href="javascript:void(0)" onclick="showSection('escritura')" class="btn-start">Ver Catálogo</a>
+            
+            <button id="btn-view-excel" class="btn-view-excel" onclick="showSection('visor-excel')">
+                👁️ Ver Excel
+            </button>
+
+            <label for="excel-file" class="excel-upload-label">
+                🔄 Cambiar Archivo
+            </label>
+            <input type="file" id="excel-file" accept=".xlsx, .xls" onchange="handleExcel(event)">
+        </div>
+    </div>
+</div>
+
+<div id="visor-excel" class="section">
+    <h2>📊 Contenido del Archivo Excel</h2>
+    <p id="excel-filename" style="font-weight: bold; color: #555;">Archivo actual: Gestion_Gastos_Papeleria_Profesional.xlsx</p>
+    <div class="excel-table-container">
+        <div id="excel-table-output"></div>
+    </div>
+</div>
+
+<div id="videos" class="section">
+    <h2>📽️ Galería de Videos</h2>
+    <p>Mira nuestros tutoriales, demostraciones de productos y novedades.</p>
+    
+    <div class="videos-grid">
+        <div class="video-card">
+            <div class="video-wrapper">
+                <video controls src="tutorial.mp4"></video>
+            </div>
+            <h3>Tutorial</h3>
+            <p>Una breve descripción de la creacion de la pagina.</p>
+        </div>
+
+        <div class="video-card">
+            <div class="video-wrapper">
+                <video controls src="Marketing.mp4"></video>
+            </div>
+            <h3>Marketing</h3>
+            <p>Integrantes:
+                Gael Esly Maciel Ambriz<br>
+                Francisco Pelcastre Rangel<br>
+                Juan Roberto Gomez Ayala<br>
+                Angel JesusGomez Maldonado<br>
+                Alexis Ramiro Ortiz Velazquez<br>
+                Anibal Gabriel Gonzales Lopez<br>
+
+            </p>
+        </div>
+    </div>
+</div>
+
+<div id="tienda" class="section">
+    <h2 id="category-title">Categoría</h2>
+    <div class="main-layout">
+        <div class="products-grid" id="products-container"></div>
+
+        <div class="cart-section">
+            <h3>Tu Compra</h3>
+            <div id="cart-items">
+                <p style="color: #999;">Vacío</p>
+            </div>
+            <div class="total-box">Total: $<span id="cart-total">0.00</span></div>
+            <button class="btn-checkout" id="btn-pdf" onclick="generatePDF()" disabled>
+                Descargar Ticket
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const products = [
+        { id: 1, cat: 'escritura', name: "Bolígrafo Gel Negro", price: 25, img: "Bolígrafo gel negro.webp" },
+        { id: 2, cat: 'escritura', name: "Lápiz Infinito", price: 45, img: "Lápiz infinito.webp" },
+        { id: 3, cat: 'escritura', name: "Marcadores Fluorescentes", price: 85, img: "Marcadores fluorescentes.webp" },
+        { id: 4, cat: 'papeleria', name: "Cuaderno Raya A4", price: 95, img: "Cuaderno raya A4.webp" },
+        { id: 5, cat: 'papeleria', name: "Paquete Hojas Bond", price: 120, img: "paquete de hojas bond.webp" },
+        { id: 6, cat: 'organizacion', name: "Carpeta de Argollas", price: 150, img: "Carpeta de argollas.webp" },
+        { id: 7, cat: 'organizacion', name: "Clips de Colores", price: 35, img: "Clips negros.webp" },
+        { id: 8, cat: 'manualidades', name: "Pliego Foami", price: 15, img: "Pliego de fomi.webp" },
+        { id: 9, cat: 'manualidades', name: "Pistola de Silicon", price: 180, img: "Pistola de silicón.webp" },
+        { id: 10, cat: 'dibujo', name: "Set Pinceles Pro", price: 210, img: "Set pinceles pro.webp" },
+        { id: 11, cat: 'dibujo', name: "Carboncillos", price: 130, img: "Carboncillos.webp" }
+    ];
+
+    const miExcelData = [
+        { "Fecha": "01/05/2024", "Descripción": "Venta de 10 Libretas A5", "Categoría": "Ingreso", "Ingreso (Venta)": 60, "Costo Mercancía": 30, "Otros Egresos": 0, "Ganancia Neta": 30 },
+        { "Fecha": "02/05/2024", "Descripción": "Pago de Renta Local", "Categoría": "Egreso Fijo", "Ingreso (Venta)": 0, "Costo Mercancía": 0, "Otros Egresos": 200, "Ganancia Neta": -200 },
+        { "Fecha": "03/05/2024", "Descripción": "Venta de 5 Sets de Arte", "Categoría": "Ingreso", "Ingreso (Venta)": 90, "Costo Mercancía": 45, "Otros Egresos": 0, "Ganancia Neta": 45 },
+        { "Fecha": "04/05/2024", "Descripción": "Compra de Papelería (Stock)", "Categoría": "Costo Mercancía", "Ingreso (Venta)": 0, "Costo Mercancía": 100, "Otros Egresos": 0, "Ganancia Neta": -100 },
+        { "Fecha": "05/05/2024", "Descripción": "Venta de 20 Bolígrafos", "Categoría": "Ingreso", "Ingreso (Venta)": 30, "Costo Mercancía": 15, "Otros Egresos": 0, "Ganancia Neta": 15 },
+        { "Fecha": "Total", "Descripción": "", "Categoría": "", "Ingreso (Venta)": 180, "Costo Mercancía": 190, "Otros Egresos": 200, "Ganancia Neta": -210 }
+    ];
+
+    let cart = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+        cargarTablaDesdeJSON(miExcelData);
+    });
+
+    function cargarTablaDesdeJSON(datos) {
+        if (!datos || datos.length === 0) return;
+        
+        let html = '<table class="excel-table"><thead><tr>';
+        const columnas = Object.keys(datos[0]);
+        columnas.forEach(col => {
+            html += `<th>${col}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+        
+        datos.forEach(fila => {
+            html += '<tr>';
+            columnas.forEach(col => {
+                let valor = fila[col] !== undefined && fila[col] !== null ? fila[col] : "";
+                html += `<td>${valor}</td>`;
+            });
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        document.getElementById('excel-table-output').innerHTML = html;
+    }
+
+    // FUNCIÓN ACTUALIZADA PARA RECONOCER LA SECCIÓN DE VIDEOS
+    function showSection(sectionId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        
+        if (sectionId === 'inicio') {
+            document.getElementById('inicio').classList.add('active');
+        } else if (sectionId === 'visor-excel') {
+            document.getElementById('visor-excel').classList.add('active');
+        } else if (sectionId === 'videos') {
+            // Activa la sección de videos al hacer clic en el menú
+            document.getElementById('videos').classList.add('active');
+        } else {
+            document.getElementById('tienda').classList.add('active');
+            renderProducts(sectionId);
+        }
+    }
+
+    function renderProducts(category) {
+        const container = document.getElementById('products-container');
+        const title = document.getElementById('category-title');
+        container.innerHTML = '';
+        
+        const filtered = products.filter(p => p.cat === category);
+        title.innerText = category.charAt(0).toUpperCase() + category.slice(1);
+
+        filtered.forEach(p => {
+            container.innerHTML += `
+                <div class="card">
+                    <img src="${p.img}" alt="${p.name}">
+                    <h4>${p.name}</h4>
+                    <p class="price">$${p.price.toFixed(2)}</p>
+                    <button class="btn-add" onclick="addToCart(${p.id})">Agregar</button>
+                </div>
+            `;
+        });
+    }
+
+    function addToCart(id) {
+        const product = products.find(p => p.id === id);
+        cart.push(product);
+        updateCartUI();
+    }
+
+    function updateCartUI() {
+        const cartItems = document.getElementById('cart-items');
+        const totalSpan = document.getElementById('cart-total');
+        const btnPdf = document.getElementById('btn-pdf');
+        
+        cartItems.innerHTML = cart.length === 0 ? '<p style="color: #999;">Vacío</p>' : '';
+        let total = 0;
+
+        cart.forEach((item) => {
+            total += item.price;
+            cartItems.innerHTML += `
+                <div class="cart-item">
+                    <span>${item.name}</span>
+                    <span>$${item.price.toFixed(2)}</span>
+                </div>
+            `;
+        });
+
+        totalSpan.innerText = total.toFixed(2);
+        btnPdf.disabled = cart.length === 0;
+        document.getElementById('cart-counter').innerText = `🛒 Carrito: ${cart.length} items`;
+    }
+
+    async function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let total = 0;
+
+        doc.setFontSize(22);
+        doc.text("PAPELERÍA DON PEPE", 105, 20, { align: "center" });
+        doc.setFontSize(12);
+        doc.text("Resumen de Pedido Online", 105, 30, { align: "center" });
+        doc.line(20, 35, 190, 35);
+
+        let y = 50;
+        cart.forEach(item => {
+            doc.text(item.name, 20, y);
+            doc.text(`$${item.price.toFixed(2)}`, 170, y);
+            total += item.price;
+            y += 10;
+        });
+
+        doc.line(20, y, 190, y);
+        doc.setFontSize(16);
+        doc.text(`TOTAL: $${total.toFixed(2)}`, 170, y + 10, { align: "right" });
+        
+        y += 25;
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("Su producto ha sido pagado y espere su entrega.", 105, y, { align: "center" });
+
+        doc.save(`Pedido_DonPepe.pdf`);
+        cart = [];
+        updateCartUI();
+        alert("¡Pedido generado correctamente!");
+    }
+
+    function handleExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            
+            const nuevosDatosJson = XLSX.utils.sheet_to_json(worksheet);
+            cargarTablaDesdeJSON(nuevosDatosJson);
+            
+            document.getElementById('excel-filename').innerText = `Archivo actual: ${file.name}`;
+            alert(`¡Se ha cargado e integrado el archivo "${file.name}" de forma manual!`);
+        };
+        
+        reader.readAsArrayBuffer(file);
+    }
+</script>
+
+</body>
+</html>
